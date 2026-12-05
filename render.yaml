@@ -4,6 +4,7 @@ services:
     name: live-tape
     runtime: node
     plan: free
+    rootDir: live-dashboard   # the app lives in this folder
     buildCommand: "echo no build step"
     startCommand: node server.mjs
     healthCheckPath: /health

@@ -36,7 +36,7 @@ Open http://localhost:8787. In VS Code you can also press **F5** ("Run Live Tape
 
 The dashboard needs a Node server that stays running (static hosts such as GitHub Pages or Netlify can't run it). Options with free tiers:
 
-- **Render**: New > Blueprint > choose your GitHub repo. `render.yaml` sets everything up and asks you for a password.
+- **Render**: New > Blueprint > choose your GitHub repo. `render.yaml` (at the top of the repo) sets everything up and asks you for a password.
 - **Railway** or **Fly.io**: deploy from the repo; the `Dockerfile` works on both. Add a `SITE_PASSWORD` variable in their settings.
 
 ### Keep it private
