@@ -9,7 +9,5 @@ services:
     startCommand: node server.mjs
     healthCheckPath: /health
     envVars:
-      - key: SITE_PASSWORD   # Render asks you for this on first deploy; it keeps the site private to you
-        sync: false
       - key: NODE_VERSION
         value: "22"
