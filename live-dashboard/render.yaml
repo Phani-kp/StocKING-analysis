@@ -1,0 +1,14 @@
+# One-click deploy on Render (render.com): New > Blueprint > pick this repo.
+services:
+  - type: web
+    name: live-tape
+    runtime: node
+    plan: free
+    buildCommand: "echo no build step"
+    startCommand: node server.mjs
+    healthCheckPath: /health
+    envVars:
+      - key: SITE_PASSWORD   # Render asks you for this on first deploy; it keeps the site private to you
+        sync: false
+      - key: NODE_VERSION
+        value: "22"

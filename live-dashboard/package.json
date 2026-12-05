@@ -1,0 +1,16 @@
+{
+  "name": "live-tape",
+  "version": "1.0.0",
+  "description": "Real-time stock dashboard: live prices every second, green/red boards, charts, news, paper trading and price alerts.",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "private": true
+}
