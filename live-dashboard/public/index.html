@@ -502,11 +502,25 @@ function toast(html, ms = 9000) {
   t.append(body, x); $('toasts').prepend(t); setTimeout(() => t.remove(), ms);
 }
 let audioCtx;
+// 2-second alert: four rising two-note pulses (like a pager / trading-terminal alarm), with a bell-like overtone
 function beep() {
   if (!sound) return;
-  try { audioCtx = audioCtx || new AudioContext(); const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(audioCtx.destination);
-    g.gain.setValueAtTime(0.0001, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.25, audioCtx.currentTime + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.5);
-    o.start(); o.stop(audioCtx.currentTime + 0.5); } catch {}
+  try {
+    audioCtx = audioCtx || new AudioContext(); if (audioCtx.state === 'suspended') audioCtx.resume();
+    const t0 = audioCtx.currentTime + 0.02;
+    const out = audioCtx.createGain(); out.gain.value = 0.9;
+    const comp = audioCtx.createDynamicsCompressor(); out.connect(comp); comp.connect(audioCtx.destination);
+    const note = (freq, start, len, vol) => {
+      for (const [mult, type, v] of [[1, 'square', vol * 0.35], [1, 'sine', vol], [2.01, 'sine', vol * 0.3]]) {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type; o.frequency.value = freq * mult; o.connect(g); g.connect(out);
+        g.gain.setValueAtTime(0.0001, start); g.gain.exponentialRampToValueAtTime(v, start + 0.012);
+        g.gain.setValueAtTime(v, start + len * 0.55); g.gain.exponentialRampToValueAtTime(0.0001, start + len);
+        o.start(start); o.stop(start + len + 0.02);
+      }
+    };
+    for (let i = 0; i < 4; i++) { const s = t0 + i * 0.5; note(988, s, 0.17, 0.32); note(1319, s + 0.19, 0.24, 0.32); } // B5 → E6, every 0.5 s = 2 s total
+  } catch {}
 }
 function sizeCanvas(cv) {
   const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
