@@ -508,10 +508,14 @@ function beep() {
   try {
     audioCtx = audioCtx || new AudioContext(); if (audioCtx.state === 'suspended') audioCtx.resume();
     const t0 = audioCtx.currentTime + 0.02;
-    const out = audioCtx.createGain(); out.gain.value = 0.9;
-    const comp = audioCtx.createDynamicsCompressor(); out.connect(comp); comp.connect(audioCtx.destination);
+    // drive hard into a brick-wall limiter: as loud as the browser allows without crackling
+    const out = audioCtx.createGain(); out.gain.value = 2.2;
+    const lim = audioCtx.createDynamicsCompressor();
+    lim.threshold.value = -1; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.05;
+    out.connect(lim); lim.connect(audioCtx.destination);
     const note = (freq, start, len, vol) => {
-      for (const [mult, type, v] of [[1, 'square', vol * 0.35], [1, 'sine', vol], [2.01, 'sine', vol * 0.3]]) {
+      // square + sawtooth carry lots of harmonics, which the ear hears as much louder than a pure tone
+      for (const [mult, type, v] of [[1, 'square', vol * 0.55], [1, 'sawtooth', vol * 0.35], [1, 'sine', vol], [2.01, 'sine', vol * 0.4]]) {
         const o = audioCtx.createOscillator(), g = audioCtx.createGain();
         o.type = type; o.frequency.value = freq * mult; o.connect(g); g.connect(out);
         g.gain.setValueAtTime(0.0001, start); g.gain.exponentialRampToValueAtTime(v, start + 0.012);
@@ -519,7 +523,7 @@ function beep() {
         o.start(start); o.stop(start + len + 0.02);
       }
     };
-    for (let i = 0; i < 4; i++) { const s = t0 + i * 0.5; note(988, s, 0.17, 0.32); note(1319, s + 0.19, 0.24, 0.32); } // B5 → E6, every 0.5 s = 2 s total
+    for (let i = 0; i < 4; i++) { const s = t0 + i * 0.5; note(988, s, 0.22, 0.5); note(1319, s + 0.23, 0.26, 0.5); } // B5 → E6, every 0.5 s = 2 s total
   } catch {}
 }
 function sizeCanvas(cv) {
