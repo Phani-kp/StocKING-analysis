@@ -824,7 +824,7 @@ function renderSide() {
 const cardNodes = new Map();
 function makeCard(sym) {
   const c = el('article', { class: 'card panel', tabindex: '0', 'data-sym': sym, onclick: (e) => { if (!e.target.closest('.x')) select(sym); }, onkeydown: (e) => e.key === 'Enter' && select(sym) },
-    el('button', { class: 'x', title: 'Remove ' + sym, 'aria-label': 'Remove ' + sym, text: '×', onclick: async () => { await fetch('/api/symbol?sym=' + encodeURIComponent(sym), { method: 'DELETE' }); toast('Removed <b>' + sym + '</b>', 3000); } }),
+    el('button', { class: 'x', title: 'Remove ' + sym, 'aria-label': 'Remove ' + sym, text: '×', onclick: async () => { await feed.removeSymbol(sym); toast('Removed <b>' + sym + '</b>', 3000); } }),
     el('div', { class: 'top' }, el('span', { class: 's' }), el('span', { class: 'c num' })), el('span', { class: 'n' }), el('span', { class: 'p num' }),
     el('div', { class: 'badges' }), el('canvas'), el('div', { class: 'meta' }, el('span', { class: 'v' }), el('span', { class: 't' })));
   cardNodes.set(sym, c); return c;
@@ -1098,8 +1098,7 @@ async function pick(raw) {
   if (S.syms[sym]) return select(sym);
   if (S.locked) { toast('<b>' + esc(sym) + '</b> isn\'t on this site\'s list. Adding tickers is turned off here.', 5000); return; }
   toast('Adding <b>' + esc(sym) + '</b>…', 3000);
-  const r = await fetch('/api/symbol?sym=' + encodeURIComponent(sym), { method: 'POST' });
-  if (r.ok) setTimeout(() => select(sym), 300); else toast('Could not add <b>' + esc(sym) + '</b>: no market data found. Check the ticker.', 5000);
+  if (await feed.addSymbol(sym)) setTimeout(() => select(sym), 300); else toast('Could not add <b>' + esc(sym) + '</b>: no market data found. Check the ticker.', 5000);
 }
 $('addSym').oninput = searchNow;
 $('addSym').onfocus = () => { if ($('addSym').value.trim()) searchNow(); };
@@ -1140,9 +1139,30 @@ setInterval(() => { $('clock').textContent = etTime(Date.now()); }, 250);
 applyTheme(); applySound();
 openTab(store.get('tab2', 'tab-port'));
 
-const es = new EventSource('/stream');
-es.onmessage = (e) => { const first = !Object.keys(S.syms).length; merge(JSON.parse(e.data)); checkAlerts(); render(); if (first) { loadNews(); $('tSym').value = selected; $('aSym').value = selected; prefillAlert(); } };
-es.onerror = () => { $('conn').textContent = 'server offline'; $('dot').className = 'dot bad'; };
+// ---------- data feed ----------
+// With server.mjs running (npm start, Render, Railway…) prices come from its /stream.
+// On a static host such as Netlify there is no /stream, so engine.js does the same work in the browser.
+function onSnap(snap) {
+  const first = !Object.keys(S.syms).length; merge(snap); checkAlerts(); render();
+  if (first && Object.keys(S.syms).length) { loadNews(); $('tSym').value = selected; $('aSym').value = selected; prefillAlert(); }
+}
+const serverFeed = {
+  start() {
+    const es = new EventSource('/stream');
+    es.onmessage = (e) => onSnap(JSON.parse(e.data));
+    es.onerror = () => { $('conn').textContent = 'server offline'; $('dot').className = 'dot bad'; };
+  },
+  async addSymbol(sym) { return (await fetch('/api/symbol?sym=' + encodeURIComponent(sym), { method: 'POST' })).ok; },
+  async removeSymbol(sym) { await fetch('/api/symbol?sym=' + encodeURIComponent(sym), { method: 'DELETE' }); },
+};
+let feed = serverFeed;
+(async () => {
+  let hasServer = false;
+  try { const r = await fetch('/health', { cache: 'no-store' }); hasServer = r.ok && (await r.text()).trim() === 'ok'; } catch {}
+  if (hasServer) return serverFeed.start();
+  const { startBrowserEngine } = await import('./engine.js');
+  feed = startBrowserEngine(onSnap);
+})();
 </script>
 </body>
 </html>

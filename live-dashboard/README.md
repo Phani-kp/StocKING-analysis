@@ -34,7 +34,15 @@ Open http://localhost:8787. In VS Code you can also press **F5** ("Run Live Tape
 
 ## Put it on your personal website
 
-The dashboard needs a Node server that stays running (static hosts such as GitHub Pages or Netlify can't run it). Options with free tiers:
+### Netlify (free)
+
+Connect the repo in Netlify (Add new site > Import from GitHub). `netlify.toml` at the top of the repo sets everything up, so leave the build settings empty.
+On Netlify there is no `server.mjs`: the page connects to the live price stream itself (`public/engine.js`), and a small function (`netlify/functions/api.mjs`) fetches history, charts, search and news.
+Differences from the server version: your ticker list is saved in your browser, and `SITE_PASSWORD` / `LOCK_TICKERS` don't apply.
+
+### Hosts that run the Node server
+
+Options with free tiers:
 
 - **Render**: New > Blueprint > choose your GitHub repo. `render.yaml` (at the top of the repo) sets everything up and asks you for a password.
 - **Railway** or **Fly.io**: deploy from the repo; the `Dockerfile` works on both. Add a `SITE_PASSWORD` variable in their settings.

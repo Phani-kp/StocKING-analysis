@@ -1,0 +1,7 @@
+# Netlify settings (read automatically when Netlify deploys this repo).
+# Netlify serves the page and runs netlify/functions/api.mjs; live prices stream straight to the browser.
+[build]
+  base = "live-dashboard"
+  publish = "public"          # relative to base
+  functions = "netlify/functions"
+  command = "echo no build step"
